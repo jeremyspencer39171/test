@@ -1,0 +1,33 @@
+name: Build Release Notes
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Generate PR list
+        run: |
+          git fetch origin main preprod
+
+          {
+            echo "Included PRs:"
+            echo
+            git log origin/main..origin/preprod --merges --oneline \
+              | grep -o '#[0-9]\+' \
+              | sort -u \
+              | sed 's/^/- /'
+          } > body.md
+
+      - name: Update PR body
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr edit "$PR_NUMBER" --body-file body.md
